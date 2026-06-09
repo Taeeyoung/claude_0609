@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>칭찬 주고받기 게임 💝</title>
+  <style>
+    :root {
+      --pink:        #FFB3C6;
+      --pink-light:  #FFF0F5;
+      --pink-mid:    #FFD6E5;
+      --yellow:      #FFE566;
+      --yellow-light:#FFFBE6;
+      --mint:        #7DDFC3;
+      --mint-light:  #EDFAF5;
+      --mint-mid:    #B8F0E0;
+      --purple:      #C4A8FF;
+      --text:        #4A3860;
+      --text-light:  #9A8AAA;
+      --white:       #FFFFFF;
+      --shadow-sm:   0 2px 12px rgba(80,50,120,.08);
+      --shadow-md:   0 6px 24px rgba(80,50,120,.14);
+      --shadow-lg:   0 12px 40px rgba(80,50,120,.18);
+      --radius:      20px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, 'Segoe UI', system-ui, sans-serif;
+      background: linear-gradient(150deg, #FFF0F8 0%, #F0FFF9 55%, #FFFBEE 100%);
+      min-height: 100vh;
+      color: var(--text);
+    }
+
+    /* ── SETUP ──────────────────────────────────── */
+    #setup-screen {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 1.5rem;
+    }
+
+    .setup-card {
+      background: var(--white);
+      border-radius: 28px;
+      padding: 2.5rem 2rem;
+      width: 100%;
+      max-width: 420px;
+      box-shadow: var(--shadow-lg);
+      text-align: center;
+    }
+
+    .setup-logo {
+      font-size: 3.5rem;
+      line-height: 1;
+      margin-bottom: .6rem;
+      animation: bounce 2s ease-in-out infinite;
+    }
+
+    @keyframes bounce {
+      0%,100% { transform: translateY(0); }
+      50%      { transform: translateY(-10px); }
+    }
+
+    .setup-title {
+      font-size: 1.8rem;
+      font-weight: 900;
+      letter-spacing: -.5px;
+      margin-bottom: .3rem;
+      background: linear-gradient(135deg, #FF6B9D, #9B59B6);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .setup-sub {
+      color: var(--text-light);
+      font-size: .9rem;
+      margin-bottom: 2rem;
+    }
+
+    .input-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: .75rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .input-row {
+      display: flex;
+      align-items: center;
+      gap: .75rem;
+      background: var(--pink-light);
+      border-radius: 14px;
+      padding: .75rem 1rem;
+      transition: box-shadow .2s;
+    }
+
+    .input-row:nth-child(2) { background: var(--mint-light); }
+    .input-row:focus-within { box-shadow: 0 0 0 2.5px var(--pink); }
+    .input-row:nth-child(2):focus-within { box-shadow: 0 0 0 2.5px var(--mint); }
+
+    .input-icon { font-size: 1.4rem; }
+
+    .input-row input {
+      flex: 1;
+      border: none;
+      background: transparent;
+      font-size: 1rem;
+      color: var(--text);
+      outline: none;
+    }
+
+    .input-row input::placeholder { color: var(--text-light); }
+
+    .start-btn {
+      width: 100%;
+      padding: 1rem;
+      background: linear-gradient(135deg, #FF8FAB 0%, #FF6B9D 100%);
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      font-size: 1.05rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 5px 18px rgba(255,107,157,.42);
+      transition: transform .15s, box-shadow .15s;
+    }
+
+    .start-btn:hover  { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(255,107,157,.5); }
+    .start-btn:active { transform: translateY(0); }
+
+    /* ── GAME ───────────────────────────────────── */
+    #game-screen {
+      display: none;
+      max-width: 540px;
+      margin: 0 auto;
+      padding: 1rem 1rem 3rem;
+    }
+
+    /* Header */
+    .g-header {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem 0 .5rem;
+      position: relative;
+    }
+
+    .g-title {
+      font-size: 1.25rem;
+      font-weight: 900;
+      letter-spacing: -.3px;
+    }
+
+    .reset-btn {
+      position: absolute;
+      right: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: 1.5px solid #E0D8EE;
+      border-radius: 20px;
+      padding: .3rem .75rem;
+      font-size: .8rem;
+      color: var(--text-light);
+      cursor: pointer;
+      transition: border-color .15s, color .15s;
+    }
+
+    .reset-btn:hover { border-color: var(--pink); color: #FF6B9D; }
+
+    /* Stat Cards */
+    .players-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: .75rem;
+      margin-bottom: .9rem;
+    }
+
+    .stat-card {
+      background: var(--white);
+      border-radius: var(--radius);
+      padding: 1rem .75rem;
+      text-align: center;
+      box-shadow: var(--shadow-sm);
+      cursor: pointer;
+      border: 2.5px solid transparent;
+      transition: transform .2s, border-color .2s, box-shadow .2s;
+    }
+
+    .stat-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+
+    .stat-card.active-p0 { border-color: #FF8FAB; box-shadow: 0 4px 20px rgba(255,107,157,.22); }
+    .stat-card.active-p1 { border-color: var(--mint); box-shadow: 0 4px 20px rgba(94,202,168,.22); }
+
+    .s-avatar { font-size: 2rem; margin-bottom: .2rem; }
+    .s-name   { font-weight: 700; font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .s-score  {
+      font-size: 1.8rem;
+      font-weight: 900;
+      margin: .15rem 0;
+      transition: transform .2s;
+    }
+
+    .stat-card:first-child .s-score { color: #FF6B9D; }
+    .stat-card:last-child  .s-score { color: #3CC9A0; }
+
+    .s-score.flash { animation: scoreFlash .45s ease; }
+
+    @keyframes scoreFlash {
+      0%,100% { transform: scale(1); }
+      50%      { transform: scale(1.35); }
+    }
+
+    .s-level {
+      display: inline-block;
+      font-size: .72rem;
+      font-weight: 700;
+      padding: .2rem .65rem;
+      border-radius: 20px;
+      background: var(--yellow-light);
+      color: #8A6800;
+    }
+
+    .s-inbox-count {
+      font-size: .72rem;
+      color: var(--text-light);
+      margin-top: .3rem;
+    }
+
+    /* Action Area */
+    .action-box {
+      background: var(--white);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      margin-bottom: .9rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .turn-line {
+      text-align: center;
+      font-size: .88rem;
+      color: var(--text-light);
+      margin-bottom: 1rem;
+    }
+
+    .turn-line strong { color: var(--text); }
+
+    /* Card stage */
+    .card-stage {
+      position: relative;
+      min-height: 148px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 1rem;
+    }
+
+    .card-placeholder {
+      text-align: center;
+      color: var(--text-light);
+      font-size: .88rem;
+      user-select: none;
+    }
+
+    .card-placeholder .ph-icon {
+      font-size: 2.8rem;
+      display: block;
+      margin-bottom: .4rem;
+      animation: floatIcon 3s ease-in-out infinite;
+    }
+
+    @keyframes floatIcon {
+      0%,100% { transform: translateY(0) rotate(-3deg); }
+      50%      { transform: translateY(-9px) rotate(3deg); }
+    }
+
+    .compliment-card {
+      background: linear-gradient(135deg, #FFB3C6 0%, #FFC8D8 60%, #FFDCE8 100%);
+      border-radius: 18px;
+      padding: 1.4rem 1.6rem;
+      text-align: center;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #7A2060;
+      line-height: 1.5;
+      box-shadow: 0 8px 28px rgba(255,100,160,.28);
+      max-width: 300px;
+      width: 100%;
+      will-change: transform, opacity;
+    }
+
+    .compliment-card.fly-in {
+      animation: cardFlyIn .55s cubic-bezier(.175,.885,.32,1.3) both;
+    }
+
+    @keyframes cardFlyIn {
+      0%   { opacity: 0; transform: translateY(50px) scale(.75) rotate(-6deg); }
+      65%  { opacity: 1; transform: translateY(-10px) scale(1.06) rotate(1.5deg); }
+      100% { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
+    }
+
+    /* Button row */
+    .btn-row {
+      display: flex;
+      gap: .7rem;
+    }
+
+    .btn-draw {
+      flex: 1;
+      padding: .85rem;
+      background: linear-gradient(135deg, var(--pink) 0%, #FF8FAB 100%);
+      color: #fff;
+      border: none;
+      border-radius: 13px;
+      font-size: .95rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(255,143,171,.4);
+      transition: transform .15s, box-shadow .15s;
+    }
+
+    .btn-draw:hover  { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(255,143,171,.5); }
+    .btn-draw:active { transform: translateY(0); }
+
+    .btn-send {
+      flex: 1;
+      padding: .85rem;
+      background: linear-gradient(135deg, var(--mint-mid) 0%, var(--mint) 100%);
+      color: #fff;
+      border: none;
+      border-radius: 13px;
+      font-size: .88rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(94,202,168,.35);
+      opacity: .45;
+      pointer-events: none;
+      transition: transform .15s, box-shadow .15s, opacity .2s;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .btn-send.on {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .btn-send.on:hover  { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(94,202,168,.45); }
+    .btn-send.on:active { transform: translateY(0); }
+
+    /* Inbox */
+    .inbox-box {
+      background: var(--white);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .inbox-tabs {
+      display: flex;
+      border-bottom: 1.5px solid #F0EAF8;
+    }
+
+    .inbox-tab {
+      flex: 1;
+      padding: .85rem .5rem;
+      border: none;
+      background: #FAF7FF;
+      color: var(--text-light);
+      font-size: .85rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background .2s, color .2s, border-bottom .2s;
+      border-bottom: 3px solid transparent;
+    }
+
+    .inbox-tab.active {
+      background: var(--white);
+      color: var(--text);
+      border-bottom: 3px solid #FF8FAB;
+    }
+
+    .inbox-tab:last-child.active { border-bottom-color: var(--mint); }
+
+    .inbox-body {
+      padding: .9rem;
+      min-height: 120px;
+      max-height: 260px;
+      overflow-y: auto;
+    }
+
+    .inbox-empty {
+      text-align: center;
+      color: var(--text-light);
+      font-size: .88rem;
+      padding: 2rem 0;
+    }
+
+    .msg-item {
+      background: var(--pink-light);
+      border-radius: 12px;
+      padding: .7rem .9rem;
+      margin-bottom: .55rem;
+      animation: msgSlide .3s ease both;
+    }
+
+    .inbox-body.mint .msg-item { background: var(--mint-light); }
+
+    @keyframes msgSlide {
+      from { opacity: 0; transform: translateX(-16px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+
+    .msg-text { font-size: .9rem; font-weight: 600; color: var(--text); }
+    .msg-from { font-size: .75rem; color: var(--text-light); margin-top: .2rem; }
+
+    /* Particles */
+    .ptcl {
+      position: fixed;
+      pointer-events: none;
+      z-index: 9999;
+      animation: ptclFly var(--dur, 1.2s) ease-out both;
+      will-change: transform, opacity;
+    }
+
+    @keyframes ptclFly {
+      0%   { opacity: 1; transform: translate(0,0) scale(1) rotate(0deg); }
+      100% { opacity: 0; transform: translate(var(--dx),var(--dy)) scale(.2) rotate(var(--rot)); }
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 1.5rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: rgba(74,56,96,.92);
+      color: #fff;
+      padding: .7rem 1.4rem;
+      border-radius: 50px;
+      font-size: .88rem;
+      font-weight: 700;
+      pointer-events: none;
+      transition: transform .3s cubic-bezier(.175,.885,.32,1.2);
+      z-index: 9000;
+      white-space: nowrap;
+      backdrop-filter: blur(4px);
+    }
+
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* Level-up banner */
+    .level-banner {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%,-50%) scale(.6);
+      background: linear-gradient(135deg,#FFE566,#FFC300);
+      color: #7A5000;
+      padding: 1.2rem 2rem;
+      border-radius: 20px;
+      font-size: 1.1rem;
+      font-weight: 900;
+      text-align: center;
+      box-shadow: 0 12px 40px rgba(255,180,0,.45);
+      z-index: 9500;
+      opacity: 0;
+      pointer-events: none;
+      transition: transform .4s cubic-bezier(.175,.885,.32,1.3), opacity .3s;
+    }
+
+    .level-banner.show {
+      transform: translate(-50%,-50%) scale(1);
+      opacity: 1;
+    }
+
+    @media (max-width: 400px) {
+      .setup-card { padding: 2rem 1.25rem; }
+      .action-box { padding: 1rem; }
+      .btn-draw, .btn-send { font-size: .85rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══ SETUP ══════════════════════════════════ -->
+<div id="setup-screen">
+  <div class="setup-card">
+    <div class="setup-logo">💝</div>
+    <h1 class="setup-title">칭찬 주고받기</h1>
+    <p class="setup-sub">서로에게 따뜻한 말을 전해요 🌸</p>
+
+    <div class="input-wrap">
+      <div class="input-row">
+        <span class="input-icon">🌸</span>
+        <input id="p1-input" type="text" placeholder="플레이어 1 이름" maxlength="10" autocomplete="off">
+      </div>
+      <div class="input-row">
+        <span class="input-icon">🌿</span>
+        <input id="p2-input" type="text" placeholder="플레이어 2 이름" maxlength="10" autocomplete="off">
+      </div>
+    </div>
+    <button class="start-btn" onclick="startGame()">게임 시작하기 🎉</button>
+  </div>
+</div>
+
+<!-- ══ GAME ════════════════════════════════════ -->
+<div id="game-screen">
+  <div class="g-header">
+    <h1 class="g-title">💝 칭찬 주고받기</h1>
+    <button class="reset-btn" onclick="confirmReset()">🔄 초기화</button>
+  </div>
+
+  <!-- Player stat cards -->
+  <div class="players-row">
+    <div class="stat-card" id="sc-0" onclick="setSender(0)">
+      <div class="s-avatar">🌸</div>
+      <div class="s-name"  id="sn-0">—</div>
+      <div class="s-score" id="ss-0">0</div>
+      <div class="s-level" id="sl-0">칭찬 새싹 🌱</div>
+      <div class="s-inbox-count" id="sic-0">받은 칭찬 0개</div>
+    </div>
+    <div class="stat-card" id="sc-1" onclick="setSender(1)">
+      <div class="s-avatar">🌿</div>
+      <div class="s-name"  id="sn-1">—</div>
+      <div class="s-score" id="ss-1">0</div>
+      <div class="s-level" id="sl-1">칭찬 새싹 🌱</div>
+      <div class="s-inbox-count" id="sic-1">받은 칭찬 0개</div>
+    </div>
+  </div>
+
+  <!-- Action -->
+  <div class="action-box">
+    <p class="turn-line">
+      <strong id="turn-name">—</strong> 님의 차례예요 ✨
+    </p>
+
+    <div class="card-stage" id="card-stage">
+      <div class="card-placeholder">
+        <span class="ph-icon">🃏</span>
+        카드를 뽑아 칭찬을 전해요!
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn-draw" onclick="drawCard()">🎴 카드 뽑기</button>
+      <button class="btn-send" id="send-btn" onclick="sendCompliment()">💌 전송</button>
+    </div>
+  </div>
+
+  <!-- Inbox -->
+  <div class="inbox-box">
+    <div class="inbox-tabs">
+      <button class="inbox-tab active" id="itab-0" onclick="switchTab(0)">
+        <span id="itab-name-0">P1</span> 수신함
+      </button>
+      <button class="inbox-tab" id="itab-1" onclick="switchTab(1)">
+        <span id="itab-name-1">P2</span> 수신함
+      </button>
+    </div>
+    <div class="inbox-body"      id="ibody-0"></div>
+    <div class="inbox-body mint" id="ibody-1" style="display:none"></div>
+  </div>
+</div>
+
+<!-- Toast & Level banner -->
+<div class="toast"        id="toast"></div>
+<div class="level-banner" id="level-banner"></div>
+
+<script>
+/* ═══════════════════════════════════════════
+   DATA
+═══════════════════════════════════════════ */
+const COMPLIMENTS = [
+  "오늘도 눈부시게 빛나고 있어요 ✨",
+  "당신 덕분에 하루가 따뜻해져요 🌸",
+  "정말 대단한 사람이에요 🌟",
+  "당신의 존재 자체가 선물이에요 🎁",
+  "당신이 있어 세상이 더 아름다워요 🌈",
+  "어떤 순간에도 빛나는 사람이에요 💫",
+  "당신 미소는 최고의 에너지예요 😊",
+  "오늘 정말 멋있어요 🌹",
+  "당신의 노력이 느껴져요, 최고예요 💪",
+  "당신과 함께라면 뭐든 즐거워요 🎈",
+  "세상에 하나뿐인 소중한 사람이에요 💎",
+  "당신의 따뜻함이 주변을 밝혀요 ☀️",
+  "오늘도 수고 많았어요, 정말 대단해요 🏆",
+  "당신 덕분에 웃음이 나요 😄",
+  "당신의 아이디어는 항상 놀라워요 💡",
+  "함께 있으면 힘이 솟아요 🌻",
+  "당신은 제가 아는 가장 멋진 사람이에요 👑",
+  "최선을 다하는 모습이 정말 아름다워요 🌺",
+  "당신의 친절함이 큰 힘이 돼요 💝",
+  "매일 당신 덕분에 행복해요 🍀",
+  "당신은 정말 소중한 존재예요 🫂",
+  "오늘 하루도 잘 해냈어요, 대단해요 🌙",
+];
+
+const LEVELS = [
+  { min:   0, name: '칭찬 새싹',  emoji: '🌱' },
+  { min:  50, name: '칭찬 고수',  emoji: '🌻' },
+  { min: 150, name: '칭찬 마스터', emoji: '👑' },
+];
+
+const PTCL_EMOJIS = ['💝','💕','✨','⭐','🌸','💫','🎉','🌟','🩷','🫧'];
+
+/* ═══════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════ */
+let G = {
+  started: false,
+  players: [
+    { name: '플레이어 1', score: 0, inbox: [] },
+    { name: '플레이어 2', score: 0, inbox: [] },
+  ],
+  sender:  0,
+  card:    null,
+  tab:     0,
+};
+
+/* ═══════════════════════════════════════════
+   PERSIST
+═══════════════════════════════════════════ */
+const KEY = 'cpg-v2';
+const save = () => localStorage.setItem(KEY, JSON.stringify(G));
+const load = () => {
+  try {
+    const d = localStorage.getItem(KEY);
+    if (d) { G = JSON.parse(d); return true; }
+  } catch(_) {}
+  return false;
+};
+
+/* ═══════════════════════════════════════════
+   LEVEL HELPER
+═══════════════════════════════════════════ */
+function getLevel(score) {
+  let lv = LEVELS[0];
+  for (const l of LEVELS) if (score >= l.min) lv = l;
+  return lv;
+}
+
+function levelName(score) {
+  const l = getLevel(score);
+  return `${l.name} ${l.emoji}`;
+}
+
+/* ═══════════════════════════════════════════
+   SETUP → GAME
+═══════════════════════════════════════════ */
+function startGame() {
+  const n1 = document.getElementById('p1-input').value.trim() || '플레이어 1';
+  const n2 = document.getElementById('p2-input').value.trim() || '플레이어 2';
+  G.players[0].name = n1;
+  G.players[1].name = n2;
+  G.started = true;
+  save();
+  openGameScreen();
+}
+
+function openGameScreen() {
+  document.getElementById('setup-screen').style.display = 'none';
+  document.getElementById('game-screen').style.display  = 'block';
+  renderAll();
+}
+
+/* ═══════════════════════════════════════════
+   RENDER
+═══════════════════════════════════════════ */
+function renderAll() {
+  for (let i = 0; i < 2; i++) renderPlayer(i);
+  renderTurn();
+  renderSendBtn();
+  renderInbox(0);
+  renderInbox(1);
+  applyTab(G.tab);
+}
+
+function renderPlayer(i) {
+  const p = G.players[i];
+  document.getElementById(`sn-${i}`).textContent  = p.name;
+  document.getElementById(`ss-${i}`).textContent  = p.score;
+  document.getElementById(`sl-${i}`).textContent  = levelName(p.score);
+  document.getElementById(`sic-${i}`).textContent = `받은 칭찬 ${p.inbox.length}개`;
+  document.getElementById(`itab-name-${i}`).textContent = p.name;
+
+  const sc = document.getElementById(`sc-${i}`);
+  sc.className = 'stat-card' + (G.sender === i ? ` active-p${i}` : '');
+}
+
+function renderTurn() {
+  document.getElementById('turn-name').textContent = G.players[G.sender].name;
+}
+
+function renderSendBtn() {
+  const btn = document.getElementById('send-btn');
+  const receiver = G.players[1 - G.sender].name;
+  btn.textContent = `💌 ${receiver}에게`;
+  btn.className   = 'btn-send' + (G.card ? ' on' : '');
+}
+
+function renderInbox(i) {
+  const el = document.getElementById(`ibody-${i}`);
+  const msgs = G.players[i].inbox;
+  if (!msgs.length) {
+    el.innerHTML = '<div class="inbox-empty">아직 받은 칭찬이 없어요 💭<br>칭찬을 받아보세요!</div>';
+    return;
+  }
+  el.innerHTML = msgs.slice().reverse().map(m => `
+    <div class="msg-item">
+      <div class="msg-text">${m.text}</div>
+      <div class="msg-from">from ${m.from} 💌</div>
+    </div>
+  `).join('');
+}
+
+function applyTab(idx) {
+  document.getElementById('itab-0').className  = 'inbox-tab' + (idx === 0 ? ' active' : '');
+  document.getElementById('itab-1').className  = 'inbox-tab' + (idx === 1 ? ' active' : '');
+  document.getElementById('ibody-0').style.display = idx === 0 ? 'block' : 'none';
+  document.getElementById('ibody-1').style.display = idx === 1 ? 'block' : 'none';
+}
+
+/* ═══════════════════════════════════════════
+   ACTIONS
+═══════════════════════════════════════════ */
+function setSender(i) {
+  if (G.sender === i) return;
+  G.sender = i;
+  G.card   = null;
+  save();
+  resetStage();
+  renderAll();
+}
+
+function drawCard() {
+  const pool = COMPLIMENTS.filter(c => c !== G.card);
+  G.card = pool[Math.floor(Math.random() * pool.length)];
+  save();
+
+  // Animate card
+  const stage = document.getElementById('card-stage');
+  stage.innerHTML = `<div class="compliment-card" id="drawn-card">${G.card}</div>`;
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() =>
+      document.getElementById('drawn-card')?.classList.add('fly-in')
+    )
+  );
+
+  renderSendBtn();
+}
+
+function sendCompliment() {
+  if (!G.card) return;
+
+  const si = G.sender;
+  const ri = 1 - si;
+  const prevLevelRI = getLevel(G.players[ri].score).name;
+
+  G.players[ri].inbox.push({ text: G.card, from: G.players[si].name });
+  G.players[si].score += 10;
+  G.players[ri].score += 5;
+
+  const newLevelRI = getLevel(G.players[ri].score).name;
+  const levelUp    = newLevelRI !== prevLevelRI;
+
+  G.card   = null;
+  G.sender = ri;
+  G.tab    = ri;
+  save();
+
+  // Effects
+  launchParticles();
+  showToast(`${G.players[ri].name}에게 칭찬이 전달됐어요! 💌  +5점`);
+  flashScore(si, ri);
+  if (levelUp) showLevelUp(G.players[ri].name, newLevelRI);
+
+  resetStage();
+  renderAll();
+}
+
+function flashScore(si, ri) {
+  [si, ri].forEach(i => {
+    const el = document.getElementById(`ss-${i}`);
+    el.classList.remove('flash');
+    void el.offsetWidth;
+    el.classList.add('flash');
+  });
+}
+
+function resetStage() {
+  document.getElementById('card-stage').innerHTML = `
+    <div class="card-placeholder">
+      <span class="ph-icon">🃏</span>
+      카드를 뽑아 칭찬을 전해요!
+    </div>`;
+}
+
+function switchTab(idx) {
+  G.tab = idx;
+  save();
+  applyTab(idx);
+}
+
+/* ═══════════════════════════════════════════
+   EFFECTS
+═══════════════════════════════════════════ */
+function launchParticles() {
+  const btn  = document.getElementById('send-btn');
+  const rect = btn.getBoundingClientRect();
+  const cx   = rect.left + rect.width  / 2;
+  const cy   = rect.top  + rect.height / 2;
+
+  for (let i = 0; i < 18; i++) {
+    const el  = document.createElement('span');
+    const ang = Math.random() * 2 * Math.PI;
+    const d   = 90 + Math.random() * 130;
+    const dx  = Math.cos(ang) * d;
+    const dy  = Math.sin(ang) * d - 40;
+    const dur = (.7 + Math.random() * .6).toFixed(2) + 's';
+    const rot = (Math.random() * 360 - 180).toFixed(0) + 'deg';
+    const sz  = (.75 + Math.random() * .9).toFixed(2);
+
+    el.className = 'ptcl';
+    el.textContent = PTCL_EMOJIS[Math.floor(Math.random() * PTCL_EMOJIS.length)];
+    el.style.cssText = `
+      left:${cx}px; top:${cy}px;
+      font-size:${sz}rem;
+      --dx:${dx}px; --dy:${dy}px; --dur:${dur}; --rot:${rot};
+      animation-delay:${(Math.random() * .15).toFixed(2)}s;
+    `;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 1600);
+  }
+}
+
+let toastT;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+let lvT;
+function showLevelUp(name, levelName) {
+  const el = document.getElementById('level-banner');
+  el.innerHTML = `🎊 레벨 업! 🎊<br><span style="font-size:.95rem">${name} → <em>${levelName}</em></span>`;
+  el.classList.add('show');
+  clearTimeout(lvT);
+  lvT = setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+function confirmReset() {
+  if (!confirm('게임을 초기화할까요?\n모든 점수와 칭찬 기록이 사라져요.')) return;
+  localStorage.removeItem(KEY);
+  location.reload();
+}
+
+/* ═══════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════ */
+window.addEventListener('load', () => {
+  if (load() && G.started) {
+    openGameScreen();
+  }
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' &&
+      document.getElementById('setup-screen').style.display !== 'none') {
+    startGame();
+  }
+});
+</script>
+</body>
+</html>
